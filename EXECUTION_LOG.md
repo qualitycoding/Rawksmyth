@@ -17,3 +17,13 @@
 | S-ADD-100 | 1 | pass | see commits on `impl-v39-addendum-20261102` |
 | S-ADD-090 | 1 | pass | verifier exit 0 |
 | S-ADD-100 | 1 | pass | remote SHA verified |
+
+# 2026-12-11 resume pass — recorded input + calibration mode
+
+| Item | Result | Evidence |
+|---|---|---|
+| Baseline suite on Rust 1.83.0 (pre-change) | pass | 90 tests, `sha256sum -c tests/FROZEN_MANIFEST.sha256` all OK |
+| Recorded-input loader + `--input` | pass | new tests; WAV round-trip playthrough all-Perfect |
+| Calibration mode (R-104 fix) | pass | new test: +120 ms misreport → normal all-Miss/no assist (limitation intact), calibration 33/33 hits, assist median +120 ms, offer |
+| Binary smoke | pass | normal 33/33 Perfect on example; `--input` late take: 33 Miss normal vs 33 Good + "suggest δ_a −120.0 ms" calibrated |
+| Full suite post-change | pass | 95 tests, freeze manifest unchanged |
