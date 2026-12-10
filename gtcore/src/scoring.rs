@@ -77,6 +77,11 @@ pub trait Scorer {
 pub struct ScorerConfig {
     /// Half-width of the onset acceptance window (D-008).
     pub window_ms: f64,
+    /// Boundary between Good and Miss, ms (D-008: 50). The Perfect/Great
+    /// bands (15/30 ms) are fixed gameplay constants; the hit/miss boundary
+    /// is configurable so calibration mode (gtapp) can widen it to
+    /// ±150 ms and recover notes late beyond the normal window (R-104).
+    pub hit_window_ms: f64,
     /// A note whose window closed is only expired after this much further
     /// time, so that evidence still being computed for a late onset (detector
     /// + verifier latency, §2B.1c) is not pre-empted.
@@ -85,7 +90,7 @@ pub struct ScorerConfig {
 
 impl Default for ScorerConfig {
     fn default() -> Self {
-        ScorerConfig { window_ms: 50.0, expire_slack_ms: 400.0 }
+        ScorerConfig { window_ms: 50.0, hit_window_ms: GOOD_MS, expire_slack_ms: 400.0 }
     }
 }
 
@@ -123,10 +128,23 @@ impl Scorer for WindowScorer {
             return None;
         }
         let timing_error_ms = ev.onset.map(|o| (clock.song_time(o) - chart.start_s) * 1e3);
+        let hit_window_ms = self.cfg.hit_window_ms;
         let judgment = match (ev.presence, timing_error_ms) {
             // D-011: Present without an attributed onset is a Miss (legato is
-            // excluded in milestone 1, A-014).
-            (Presence::Present, Some(e)) => grade(e.abs()),
+            // excluded in milestone 1, A-014). The hit/miss boundary is
+            // `hit_window_ms` (D-008's ±50 ms in normal play), not the hard
+            // GOOD_MS constant, so calibration mode can widen it.
+            (Presence::Present, Some(e)) => {
+                if e.abs() <= PERFECT_MS {
+                    Judgment::Perfect
+                } else if e.abs() <= GREAT_MS {
+                    Judgment::Great
+                } else if e.abs() <= hit_window_ms {
+                    Judgment::Good
+                } else {
+                    Judgment::Miss
+                }
+            }
             (Presence::Present, None) => Judgment::Miss,
             (Presence::Absent, _) | (Presence::HarmonicUp(_), _) => Judgment::Miss,
         };

@@ -15,8 +15,8 @@ use gtaudio::wav;
 use gtcore::chart::{parse_chart_bytes, ChartFile, ChartNote};
 use gtcore::clock::{ClockModel, Frame};
 use gtcore::dsp::EvidenceKind;
-use gtcore::pipeline::Pipeline;
-use gtcore::scoring::{JudgedNote, Scorer, WindowScorer};
+use gtcore::pipeline::{Pipeline, PipelineConfig};
+use gtcore::scoring::{JudgedNote, Scorer, ScorerConfig, WindowScorer};
 use gtcore::session::{ClockSettings, SessionLog, SessionRecorder, SessionStatus};
 use std::fmt;
 use std::path::{Path, PathBuf};
@@ -29,6 +29,13 @@ pub const BLOCK_FRAMES: usize = 256;
 /// Stream time kept running after the input ends so the last notes'
 /// evidence can complete.
 pub const TAIL_S: f64 = 2.0;
+/// Half-width of the onset acceptance window in calibration mode (R-104
+/// fix): with the normal ±50 ms window, a latency misreport larger than
+/// the window turns every note into a Miss and the D-013 offset assist
+/// gets no data (pinned by the known-limitation test). Calibration runs
+/// the same pipeline with a ±150 ms window so the assist can measure the
+/// systematic offset in one pass.
+pub const CALIBRATION_WINDOW_MS: f64 = 150.0;
 
 #[derive(Debug)]
 pub enum SongError {
@@ -139,6 +146,17 @@ pub fn input_frame_for(clock: &ClockModel, song_time_s: f64) -> usize {
     clock.frame_for_song_time(song_time_s) as usize
 }
 
+/// Load a recorded input take (mono, 44.1 kHz WAV) as captured by the input
+/// device from stream frame 0 — e.g. a real-guitar recording of the song
+/// for G-001 evidence, or any take to play back through the pipeline.
+pub fn load_input_wav(path: &Path) -> Result<Vec<f32>, SongError> {
+    let w = wav::read_file(path).map_err(|e| SongError::Wav(format!("{}: {e}", path.display())))?;
+    if w.sample_rate as f64 != SAMPLE_RATE {
+        return Err(SongError::SampleRate { file: path.display().to_string(), found: w.sample_rate });
+    }
+    Ok(w.to_mono())
+}
+
 /// A perfect playthrough as a device would capture it: the rendered guitar
 /// part shifted to its place in the input stream.
 pub fn simulated_input(guitar_reference: &[f32], clock: &ClockModel) -> Vec<f32> {
@@ -161,11 +179,32 @@ pub struct Engine {
 
 impl Engine {
     pub fn new(title: &str, started_at: &str, chart: &[ChartNote], settings: &Settings) -> Engine {
+        Self::with_window(title, started_at, chart, settings, ScorerConfig::default().window_ms)
+    }
+
+    /// Same engine with an explicit onset-acceptance half-window for both
+    /// the pipeline's `ExpectedNote`s and the scorer. `CALIBRATION_WINDOW_MS`
+    /// gives the wide-window calibration mode (R-104); the normal window
+    /// comes from `ScorerConfig::default()` (D-008).
+    pub fn with_window(
+        title: &str,
+        started_at: &str,
+        chart: &[ChartNote],
+        settings: &Settings,
+        window_ms: f64,
+    ) -> Engine {
         let clock = settings.clock();
         let ids: Vec<u32> = chart.iter().map(|n| n.id).collect();
         Engine {
-            pipeline: Pipeline::new(chart, &clock),
-            scorer: WindowScorer::new(chart),
+            pipeline: Pipeline::with_config(
+                chart,
+                &clock,
+                PipelineConfig { window_ms, ..Default::default() },
+            ),
+            scorer: WindowScorer::with_config(
+                chart,
+                ScorerConfig { window_ms, hit_window_ms: window_ms, ..Default::default() },
+            ),
             recorder: SessionRecorder::new(title, started_at, settings.clock_settings(), &ids),
             chart: chart.to_vec(),
             clock,
@@ -232,13 +271,35 @@ pub struct SessionOutcome {
 /// Run one session over `backend`. Never panics on backend failure: a lost
 /// device ends the session early with the partial log saved (T-011).
 pub fn run_session<B: AudioBackend>(backend: &mut B, opts: SessionOptions<'_>) -> SessionOutcome {
+    run_session_inner(backend, opts, ScorerConfig::default().window_ms)
+}
+
+/// Calibration mode (R-104 fix, HANDOFF.md suggested next step 4): run the
+/// identical pipeline and scoring with a ±`CALIBRATION_WINDOW_MS` onset
+/// window instead of ±50 ms. A systematic latency misreport larger than
+/// 50 ms then still produces hits, so the D-013 offset assist can measure
+/// the bias and suggest a δ_a correction. Judgments in this mode use the
+/// wide window and are for calibration, not scoring.
+pub fn run_session_calibrating<B: AudioBackend>(
+    backend: &mut B,
+    opts: SessionOptions<'_>,
+) -> SessionOutcome {
+    run_session_inner(backend, opts, CALIBRATION_WINDOW_MS)
+}
+
+fn run_session_inner<B: AudioBackend>(
+    backend: &mut B,
+    opts: SessionOptions<'_>,
+    window_ms: f64,
+) -> SessionOutcome {
     let SessionOptions { song, settings, started_at, log_path } = opts;
     let clock = settings.clock();
     let channels = backend.output_channels();
     let backing: Vec<f32> = song.backing.iter().flat_map(|&s| std::iter::repeat(s).take(channels)).collect();
     let (mut core, mut handles) =
         RtCore::new(RtConfig { channels, s0: clock.s0, input_ring_samples: 1 << 16 }, backing, Vec::new());
-    let mut engine = Engine::new(&song.chart.title, &started_at, song.notes(), &settings);
+    let mut engine =
+        Engine::with_window(&song.chart.title, &started_at, song.notes(), &settings, window_ms);
 
     let mut judged_all: Vec<JudgedNote> = Vec::new();
     let mut scratch = vec![0.0f32; BLOCK_FRAMES * 4];
