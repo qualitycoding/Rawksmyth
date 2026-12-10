@@ -4,9 +4,9 @@ A Rocksmith-style guitar learning game. You play a real electric guitar into an 
 listens, decides whether each note on the chart was played correctly and on time, and scores it.
 
 > **Status: the headless core works on synthetic audio. There is no game, no graphics and no live audio yet.**
-The note-checking engine, the chart format, the scoring and a headless session runner are implemented and
-pass about 90 tests, but all of them run on generated test signals, which are cleaner than a real guitar.
-Nothing has been tried with a real guitar or a real audio interface.
+> The note-checking engine, the chart format, the scoring and a headless session runner are implemented and
+> pass about 90 tests, but all of them run on generated test signals, which are cleaner than a real guitar.
+> Nothing has been tried with a real guitar or a real audio interface.
 
 ## What works (Rust workspace)
 
