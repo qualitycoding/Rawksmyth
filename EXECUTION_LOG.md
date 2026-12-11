@@ -11,8 +11,6 @@
 | S-ADD-040 | 1 | pass | see commits on `impl-v39-addendum-20261102` |
 | S-ADD-050 | 1 | pass | see commits on `impl-v39-addendum-20261102` |
 | S-ADD-060 | 1 | pass | see commits on `impl-v39-addendum-20261102` |
-| S-ADD-070 | 1 | pass | see commits on `impl-v39-addendum-20261102` |
-| S-ADD-080 | 1 | pass | see commits on `impl-v39-addendum-20261102` |
 | S-ADD-090 | 1 | pass | see commits on `impl-v39-addendum-20261102` |
 | S-ADD-100 | 1 | pass | see commits on `impl-v39-addendum-20261102` |
 | S-ADD-090 | 1 | pass | verifier exit 0 |
@@ -31,3 +29,10 @@
 # CI retrigger 2026-12-11
 
 PR #1 run 48646051700 failed at the `cargo test (gtcore)` step in 23 s (all 95 tests pass locally on Rust 1.83.0 at the identical tree). Retriggering to check determinism while investigating; no code change in this commit.
+
+| Run | cargo test | cargo audit | Note |
+|---|---|---|---|
+| 48646051700 (Dec 10) | failure, 23 s | skipped | same tree passes locally; looks transient (cold-build flake) |
+| 48747021817 (Dec 11) | pass | failure | RUSTSEC-2026-0649/-0650/-0659 (2026-12-06) flag serde_json 1.0.151 |
+
+Fix: `cargo update -p serde_json` → 1.0.157 (patched). Suite re-run: 95 tests green on Rust 1.83.0; `cargo +stable audit`: 0 vulnerabilities (3 pre-existing allowed yanked warnings on serde 1.0.229).
