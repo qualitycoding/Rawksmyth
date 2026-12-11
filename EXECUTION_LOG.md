@@ -38,3 +38,16 @@ PR #1 run 48646051700 failed at the `cargo test (gtcore)` step in 23 s (all 95 t
 | 48747021817 (Dec 11) | pass | failure | RUSTSEC-2026-0649/-0650/-0659 (2026-12-06) flag serde_json 1.0.151 |
 
 Fix: `cargo update -p serde_json` → 1.0.157 (patched). Suite re-run: 95 tests green on Rust 1.83.0; `cargo +stable audit`: 0 vulnerabilities (3 pre-existing allowed yanked warnings on serde 1.0.229).
+
+# 2026-12-11 research pass — review points 7 and 8, R2–R6, cold-read gate
+
+| Item | Result | Evidence |
+|---|---|---|
+| Point 7 (test tiers vs SC-6; T-014 network) | resolved | D-014 in `plan/PLAN.md` §3.2; SC-6 success-criterion text amended (T-014 single explicit network exception; no vendoring) |
+| Point 8 / R4 citation verification | done | `research/rounds/round-4.md`, `research/SOURCES.md`: C-001, C-002, C-005 (Böck & Widmer 2013, DAFx-13 pp. 55–61 + Dixon 2006), C-011, C-012, C-013, C-014, C-015 verified from Tier 1 sources; C-011/C-014 header fetched from mozilla/cubeb master |
+| Point 8 / R5 adversarial pass | done | `research/rounds/round-5.md`: 7 hazard topics; all map to existing risks/mitigations; no plan amendments required |
+| Point 8 / R6 spikes status | recorded | `research/rounds/round-6.md`: spikes 2/3 done (synthetic), spike 1 partial, spike 4 blocked — honest statuses |
+| Licence review (A-010) | pass | `research/LICENSE_REVIEW.md`: all 11 locked crates re-verified at exact locked versions via crates.io API (2026-12-11); all Apache-2.0-compatible; future cubeb (ISC) / gdext (MPL-2.0) pre-cleared |
+| Cold-read gate (§3.6) | pass (1 pass, 0 items) | `COLD_READ.md` with D-906 substitution noted; HANDOFF.md amended (stale status, stale next-step 5, `tests/common` → `gtcore/tests/common/mod.rs`, reading order) |
+| Plan status header | updated | `plan/PLAN.md` §5.2: research complete, points 7/8 resolved, hardware-gated items listed |
+| Full suite post-change | pass | 100 tests green on Rust 1.83.0 (toolchain reinstalled in sandbox this session); `sha256sum -c tests/FROZEN_MANIFEST.sha256` all OK |

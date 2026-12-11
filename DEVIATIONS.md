@@ -28,3 +28,24 @@
    default 50 ms boundary are unchanged, so all frozen SC-4 tests (T-008,
    T-009, T-028) pass unmodified. Calibration-mode judgments are for
    offset estimation, not scoring.
+
+# DEVIATIONS — 2026-12-11 research pass (review points 7 and 8)
+
+7. **SC-6 amendment via D-014.** The plan's success criterion SC-6 said "all
+   CI-tier tests pass deterministically with no network". T-014 (`cargo audit`)
+   necessarily consults the current RustSec advisory database over the network,
+   which is a real conflict, not a wording nit. Resolved by amending SC-6 (T-014
+   as the single explicit network exception with distinct failure reporting)
+   rather than vendoring the database (a stale DB defeats the security purpose).
+   No test behaviour changed.
+8. **Cold-read gate executed in-session.** Plan §3.6 prescribes a fresh-context
+   agent for the question-listing pass. Per D-906 (still in force), this was
+   executed by the implementing agent in-session and recorded as a substitution
+   in `COLD_READ.md`; not claimed as an independent review.
+9. **Research-round scope honesty.** R6 could not be fully executed: spike 1
+   remainder and spike 4 require reference hardware / a Godot environment that
+   does not exist in any available execution environment. These are recorded as
+   partial/blocked in `research/rounds/round-6.md` and `research/QUESTIONS.md`
+   rather than closed. C-005's numeric target is verified on synthetic fixtures
+   only; the Tier 1 source (Böck & Widmer 2013) substantiates the method, not
+   the millisecond tolerances on real guitar.
