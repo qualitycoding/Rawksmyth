@@ -9,14 +9,14 @@ Build a Rocksmith-style guitar learning game (plan/PLAN.md, Revision 2). This do
 ## Reading order
 
 1. This file.
-2. `research/spikes/RESULTS.md` — measured numbers, and what they do and do not show.
+2. `research/spikes/RESULTS.md` — measured numbers, and what they do and do not show. Then `research/rounds/` and `research/QUESTIONS.md` for the 2026-12-11 research-round records and the open hardware-gated questions.
 3. `plan/PLAN.md` §2B.1b–e (verifier, latency budget, clock model, threads) — needed to understand the code.
 4. `plan/ASSUMPTIONS.md` — confirmed defaults A-001–A-014.
 5. `plan/PLAN.md` in full (DECISIONS, GATES, ENVIRONMENT sections are inline, not yet split into separate files).
 
 ## Status: substantial hardware-free implementation, still NOT READY
 
-Phase 1 (research rounds, real-hardware spikes) was never run. **Everything that passes here passes on synthetic Karplus–Strong fixtures**, which are cleaner than a real guitar. Real-guitar behaviour (R-101, R-108, C-005), real driver latency (spike 1, T-015, T-019), and the Godot bridge (spike 4, T-030) are unverified. Gates G-001 and G-002 have not happened.
+Phase 1 research rounds R2–R6 were executed and recorded on 2026-12-11 (`research/rounds/round-2.md`–`round-6.md`, `research/claims.json`, `research/SOURCES.md`, `research/QUESTIONS.md`, `research/LICENSE_REVIEW.md`); plan review points 7 and 8 are resolved (D-014 in `plan/PLAN.md` §3.2). **Everything that passes here passes on synthetic Karplus–Strong fixtures**, which are cleaner than a real guitar. Real-guitar behaviour (R-101, R-108, C-005 numeric targets), real driver latency (spike 1 remainder, T-015, T-019), and the Godot bridge (spike 4, T-030) are unverified. Gates G-001 and G-002 have not happened.
 
 ### What exists and is tested (`cargo test --workspace`, ~90 tests, no hardware)
 
@@ -73,7 +73,7 @@ Try it: `cargo run --release -p gtapp --bin gt-headless -- assets/songs/example 
 
 ### Freeze
 
-`tests/FROZEN_MANIFEST.sha256` now also covers the fixture generator, all test files, `tests/common`, and the example song assets. Verify with `sha256sum -c tests/FROZEN_MANIFEST.sha256`. Existing hashes for `chart.rs`, `clock.rs`, `.gitattributes` are unchanged.
+`tests/FROZEN_MANIFEST.sha256` now also covers the fixture generator, all test files, `gtcore/tests/common/mod.rs`, and the example song assets. Verify with `sha256sum -c tests/FROZEN_MANIFEST.sha256`. Existing hashes for `chart.rs`, `clock.rs`, `.gitattributes` are unchanged.
 
 ### How to run
 
@@ -90,7 +90,7 @@ cargo run --release -p gtapp --example gen_example_song -- assets/songs/example
 2. Real-guitar recording of the example song and scale passages through `gt-headless --input <take.wav>` (recorded-input sessions exist since 2026-12-11; see below) → G-001 evidence; decide D-012.
 3. Godot bridge (S-010/S-011) using `gtcore::highway` and `gtapp::Engine`; T-030.
 4. ~~Wide-window calibration mode for R-104.~~ **Done 2026-12-11** — `run_session_calibrating` / `gt-headless --calibrate`, ±150 ms window, prints the suggested δ_a from the offset assist.
-5. Plan review points 7 and 8 (still open), Phase 1 research, cold-read gate.
+5. ~~Plan review points 7 and 8, Phase 1 research, cold-read gate.~~ **Done 2026-12-11** — research rounds R2–R6 recorded under `research/`, point 7 resolved as D-014 (test tiers vs SC-6; T-014 network exception), point 8 resolved (citations verified incl. C-005: Böck & Widmer 2013 DAFx-13 pp. 55–61; licence review in `research/LICENSE_REVIEW.md`: all 11 locked deps Apache-2.0-compatible), cold-read gate in `COLD_READ.md` (1 pass, zero remaining items).
 
 ### 2026-12-11 resume pass (recorded input + calibration mode)
 
