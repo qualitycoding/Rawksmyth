@@ -27,3 +27,7 @@
 | Calibration mode (R-104 fix) | pass | new test: +120 ms misreport → normal all-Miss/no assist (limitation intact), calibration 33/33 hits, assist median +120 ms, offer |
 | Binary smoke | pass | normal 33/33 Perfect on example; `--input` late take: 33 Miss normal vs 33 Good + "suggest δ_a −120.0 ms" calibrated |
 | Full suite post-change | pass | 95 tests, freeze manifest unchanged |
+
+# CI retrigger 2026-12-11
+
+PR #1 run 48646051700 failed at the `cargo test (gtcore)` step in 23 s (all 95 tests pass locally on Rust 1.83.0 at the identical tree). Retriggering to check determinism while investigating; no code change in this commit.
