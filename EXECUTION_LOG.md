@@ -11,6 +11,8 @@
 | S-ADD-040 | 1 | pass | see commits on `impl-v39-addendum-20261102` |
 | S-ADD-050 | 1 | pass | see commits on `impl-v39-addendum-20261102` |
 | S-ADD-060 | 1 | pass | see commits on `impl-v39-addendum-20261102` |
+| S-ADD-070 | 1 | pass | see commits on `impl-v39-addendum-20261102` |
+| S-ADD-080 | 1 | pass | see commits on `impl-v39-addendum-20261102` |
 | S-ADD-090 | 1 | pass | see commits on `impl-v39-addendum-20261102` |
 | S-ADD-100 | 1 | pass | see commits on `impl-v39-addendum-20261102` |
 | S-ADD-090 | 1 | pass | verifier exit 0 |
@@ -28,7 +30,7 @@
 
 # CI retrigger 2026-12-11
 
-PR #1 run 48646051700 failed at the `cargo test (gtcore)` step in 23 s (all 95 tests pass locally on Rust 1.83.0 at the identical tree). Retriggering to check determinism while investigating; no code change in this commit.
+PR #1 run 48646051700 failed at the `cargo test (gtcore)` step in 23 s (all 95 tests pass locally on Rust 1.83.0 at the identical tree). Retriggering to check determinism while investigating; no code change in that commit.
 
 | Run | cargo test | cargo audit | Note |
 |---|---|---|---|
