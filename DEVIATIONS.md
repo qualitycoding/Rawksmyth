@@ -18,3 +18,13 @@
    recorded as same-author substitutions with High risk, per S-ADD-090.
 5. **Learning-store push deferred.** G-003 destinations requested; pushes
    await sign-off (do-not-push until then).
+
+# DEVIATIONS — 2026-12-11 resume pass (recorded input + calibration mode)
+
+6. **`ScorerConfig.hit_window_ms` (calibration mode, R-104).** The plan
+   (§2B.1a/D-008) fixes the Good/Miss boundary at ±50 ms as a gameplay
+   constant. Calibration mode widens only the *hit/miss boundary* to the
+   ±150 ms calibration window; the Perfect/Great bands (15/30 ms) and the
+   default 50 ms boundary are unchanged, so all frozen SC-4 tests (T-008,
+   T-009, T-028) pass unmodified. Calibration-mode judgments are for
+   offset estimation, not scoring.

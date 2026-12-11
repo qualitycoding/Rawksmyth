@@ -63,7 +63,7 @@ Try it: `cargo run --release -p gtapp --bin gt-headless -- assets/songs/example 
 ### Known limitations and risks (read before trusting a result)
 
 - **R-108 let-ring is the weak spot.** A single ringing note is tolerated to about −3 dB; several ringing notes add up. With an assumed guitar-like decay, a C-major scale passes at 0.45 s spacing (0/450 rejected) but rejects 1.6 % at 0.30 s; with a slow fixed 8 dB/s decay it rejects far more. T-034 passes, so D-012 is *not* triggered by its own rule, but the G-001 real-guitar recording decides. The example song keeps ≥ 0.33 s between notes.
-- **R-104**: D-013's offset assist learns only from hit notes inside the ±50 ms window. A latency misreport bigger than the window gives all Misses and no calibration data (pinned by `known_limitation_latency_error_beyond_the_window_gives_no_offset_assist_data`). A wide-window calibration mode would fix it.
+- **R-104**: D-013's offset assist learns only from hit notes inside the ±50 ms window. A latency misreport bigger than the window gives all Misses and no calibration data (pinned by `known_limitation_latency_error_beyond_the_window_gives_no_offset_assist_data`). Fixed for calibration by the wide-window mode below.
 - `guitar_decay_db_per_s` (fixture decay by pitch) is my assumption, not a measurement.
 - The plan's "note 8 dB/s decay" default in `gtfixtures::Pluck` is arbitrary and on the slow side.
 - Attribution inside the verifier is greedy per call; a better-matching onset arriving later cannot displace an earlier assignment.
@@ -87,10 +87,40 @@ cargo run --release -p gtapp --example gen_example_song -- assets/songs/example
 ### Suggested next steps
 
 1. Hardware: `gtaudio` cubeb backend (spike 1), then T-015/T-019.
-2. Real-guitar recording of the example song and scale passages through `gt-headless`-style playback of a WAV (extend `run_session` input from a file) → G-001 evidence; decide D-012.
+2. Real-guitar recording of the example song and scale passages through `gt-headless --input <take.wav>` (recorded-input sessions exist since 2026-12-11; see below) → G-001 evidence; decide D-012.
 3. Godot bridge (S-010/S-011) using `gtcore::highway` and `gtapp::Engine`; T-030.
-4. Wide-window calibration mode for R-104.
+4. ~~Wide-window calibration mode for R-104.~~ **Done 2026-12-11** — `run_session_calibrating` / `gt-headless --calibrate`, ±150 ms window, prints the suggested δ_a from the offset assist.
 5. Plan review points 7 and 8 (still open), Phase 1 research, cold-read gate.
+
+### 2026-12-11 resume pass (recorded input + calibration mode)
+
+Picking up the two hardware-free items from the list above. No frozen file
+touched; `tests/FROZEN_MANIFEST.sha256` still verifies; the frozen
+known-limitation test now coexists with the fix rather than being weakened.
+
+- **Recorded-input sessions.** `gtapp::load_input_wav` loads a mono 44.1 kHz
+  take as the device captured it; `gt-headless --input <take.wav>` plays any
+  recording through the full pipeline against the chart (previously only the
+  in-memory simulated perfect take was possible, and a song without
+  `guitar_reference` could not run at all). This is the playback path for the
+  G-001 real-guitar recording.
+- **Wide-window calibration mode (R-104 fix).** `Engine::with_window`,
+  `run_session_calibrating`, and `gt-headless --calibrate` run the identical
+  pipeline and scoring with a ±150 ms onset window. A latency misreport
+  beyond ±50 ms now still yields hits, and the D-013 offset assist measures
+  the systematic error in one pass and suggests the δ_a correction. Verified
+  end-to-end: a take shifted +120 ms scores 33/33 Miss in normal mode
+  (the pinned limitation) and 33/33 Good with "suggest adjusting δ_a by −120.0
+  ms" in calibration mode.
+- **Scorer change.** `ScorerConfig` gained `hit_window_ms` (default 50 ms =
+  D-008 unchanged); the Good/Miss boundary uses it instead of the hard
+  `GOOD_MS` constant. Calibration sets it to the widened window. Perfect
+  (15 ms) and Great (30 ms) bands are untouched gameplay constants.
+- **New tests** `gtapp/tests/calibration_recorded_input.rs` (5 tests): WAV
+  round-trip playback, loader error paths, chart-only song via recorded
+  input, the beyond-window misreport recovery (asserts normal mode stays
+  all-Miss with no assist data), and a zero-error calibration sanity check.
+  Suite: 90 → 95 tests, all green on Rust 1.83.0.
 
 ## Halt protocol
 

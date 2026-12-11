@@ -24,6 +24,15 @@ without any hardware:
 cargo run --release -p gtapp --bin gt-headless -- assets/songs/example --log session.json
 ```
 
+Play a recorded take (mono 44.1 kHz WAV, as the input device captured it) through the same pipeline — the
+path for running a real-guitar recording against the chart — and run the wide-window calibration mode (R-104)
+that recovers notes late beyond ±50 ms and suggests a δ_a correction from the offset assist:
+
+```bash
+cargo run --release -p gtapp --bin gt-headless -- assets/songs/example --input take.wav --log session.json
+cargo run --release -p gtapp --bin gt-headless -- assets/songs/example --input take.wav --calibrate
+```
+
 Run the tests (needs Rust 1.83):
 
 ```bash
