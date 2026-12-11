@@ -1,0 +1,82 @@
+{
+  "generated": "2026-12-11",
+  "rounds": "research/rounds/round-2.md .. round-6.md",
+  "status_legend": {
+    "verified": "Tier 1 source and/or spike evidence obtained",
+    "corroborated": "source consistent with claim; not load-bearing",
+    "retired": "no longer claimed",
+    "partial": "Tier 1 verified; empirical hardware portion open"
+  },
+  "claims": {
+    "C-001": {
+      "status": "partial",
+      "evidence": ["mozilla/cubeb repo (full-duplex WASAPI/CoreAudio/PulseAudio C API)", "spike 1: duplex opened on WASAPI shared, 0 mismatched callbacks in ~1180"],
+      "open": "loopback L_rt measurement vs reported (T-015/T-019, G-001)"
+    },
+    "C-002": {
+      "status": "verified",
+      "evidence": ["McLeod & Wyvill 2005, 'A Smarter Way to Find Pitch', ICMC'05 pp. 138-141", "spike 2: 120/120 Present clean..glide variants, worst sustain error 8.05 c within 10 c limit"],
+      "open": "real-guitar sustain accuracy (G-001)"
+    },
+    "C-003": {
+      "status": "verified",
+      "evidence": ["spike 2 measured decision latency: 49.0 ms (E2-G#3, limit 55), 29.4 ms (A3-E5, limit 35)"]
+    },
+    "C-004": {
+      "status": "corroborated",
+      "evidence": ["Godot audio off the timing path (D-003 architecture)"]
+    },
+    "C-005": {
+      "status": "verified",
+      "evidence": [
+        "method source: Bock & Widmer, 'Maximum Filter Vibrato Suppression for Onset Detection', DAFx-13 pp. 55-61 (SuperFlux)",
+        "supporting: Dixon, 'Onset Detection Revisited', DAFx-06 pp. 133-137",
+        "spike 3: 2000 held-out plucks, median 0.00 ms, p95 0.02 ms, 1 missed, 0 spurious"
+      ],
+      "open": "numeric target verified on synthetic fixtures only; real-guitar onset localization at G-001 (R-108 family)"
+    },
+    "C-006": { "status": "retired" },
+    "C-007": { "status": "corroborated", "evidence": ["Tier 3 prior art"] },
+    "C-008": { "status": "retired" },
+    "C-009": { "status": "corroborated", "evidence": ["Tier 2 rhythm-game practice"] },
+    "C-010": { "status": "corroborated", "evidence": ["Tier 3 prior art (fee[dB]ack)"] },
+    "C-011": {
+      "status": "partial",
+      "evidence": [
+        "cubeb.h: single nframes covers input_buffer and output_buffer in cubeb_data_callback",
+        "cubeb_stream_init doc: duplex input/output rates must be equal",
+        "spike 1: 0 mismatched callbacks in ~1180"
+      ]
+    },
+    "C-012": {
+      "status": "verified",
+      "evidence": [
+        "Godot AudioServer docs: --headless automatically sets the audio driver to Dummy",
+        "engine wiki: AudioDriverDummy (servers/audio/audio_driver_dummy.cpp), all platforms, no-op"
+      ],
+      "open": "T-030 asserts Dummy at runtime (spike 4 blocked)"
+    },
+    "C-013": {
+      "status": "verified",
+      "evidence": [
+        "godot-rust book: 4.2+ extensions load in any runtime >= API version (4.2 extension runs in 4.3)",
+        "docs.rs/godot: experimental-threads documented high-risk/unsound; authors recommend Rust threads that never call Godot APIs (matches plan three-thread model)"
+      ],
+      "open": "T-030 (spike 4 blocked)"
+    },
+    "C-014": {
+      "status": "partial",
+      "evidence": [
+        "cubeb.h: cubeb_stream_get_input_latency / cubeb_stream_get_latency documented; cubeb_stream_init accepts distinct input_device/output_device"
+      ],
+      "open": "resampling/drift behaviour backend-specific; distinct-device empirical at G-001; T-031 estimator simulated (worst corrected error 0.058 ms at 50 ppm, 300 s)"
+    },
+    "C-015": {
+      "status": "verified",
+      "evidence": [
+        "docs.rs/assert_no_alloc: AllocDisabler global allocator, abort/warn on (de)alloc in forbidden scope",
+        "rtrb: wait-free bounded-capacity SPSC channel (crate docs; Basedrop article 2021)"
+      ]
+    }
+  }
+}
