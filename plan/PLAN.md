@@ -4,7 +4,7 @@
 
 ## Revision note
 
-This revision addresses review points 1–6 and reruns the Phase 4 pre-mortem with chart-informed detection as the baseline. Review points 7 (hardware-only tests vs. SC-6 "deterministic CI") and 8 (research claims asserted rather than executed; citation and licence checks) are **not** resolved here. The status header in Phase 5 reflects that.
+This revision addresses review points 1–6 and reruns the Phase 4 pre-mortem with chart-informed detection as the baseline. Review points 7 (hardware-only tests vs. SC-6 "deterministic CI") and 8 (research claims asserted rather than executed; citation and licence checks) were **not** resolved in this revision; both are resolved as of 2026-12-11 (D-014 and `research/`). The status header in Phase 5 reflects that.
 
 | ID | Review point | Change |
 |---|---|---|
@@ -44,7 +44,7 @@ Standard protocol hierarchy. Software-profile-only plan with `software.deploys =
 | Goal | Build a Rocksmith-style guitar learning game that listens to a real electric guitar through an audio interface, verifies charted notes in real time, renders a 3D note highway, and scores the player's performance — executable and verifiable without human questions (except at gates). |
 | In Scope | Real-time audio capture → onset detection → chart-informed note verification → timestamp-based scoring → note highway rendering → session logging. Desktop (Windows/macOS/Linux). One example song. |
 | Out of Scope | CDLC import; bass/drums/vocals; multiplayer; amp modeling; mobile/web; distribution. **New:** blind pitch detection / tuner mode; chords; string identification; legato techniques (hammer-on/pull-off/slide) in charts. |
-| Success Criteria | **SC-1a (pitch accuracy):** for a charted note E2–E5 that is played, the verifier's cents error on the sustained portion (onset+60 ms to onset+160 ms) is within ±10 cents of ground truth on reference fixtures. **SC-1b (decision latency):** worst-case time from true onset to the verifier's decision, measured in frames on reference fixtures, is ≤55 ms for charted notes E2–G#3 and ≤35 ms for A3–E5. **SC-2 (timestamp accuracy):** onset timestamps, as input-stream frame indices, are within ±10 ms of ground truth at p95 (median ≤5 ms). **SC-3:** the highway renders at ≥60 FPS at 1080p, driven by the audio clock with ≤1 ms render-clock error under callback jitter. **SC-4:** per-note judgment (Perfect/Great/Good/Miss) follows the timing windows, computed from timestamps, independent of device latency after calibration. **SC-5:** a session can be played end-to-end on the committed example song. **SC-6:** all CI-tier tests pass deterministically with no network. |
+| Success Criteria | **SC-1a (pitch accuracy):** for a charted note E2–E5 that is played, the verifier's cents error on the sustained portion (onset+60 ms to onset+160 ms) is within ±10 cents of ground truth on reference fixtures. **SC-1b (decision latency):** worst-case time from true onset to the verifier's decision, measured in frames on reference fixtures, is ≤55 ms for charted notes E2–G#3 and ≤35 ms for A3–E5. **SC-2 (timestamp accuracy):** onset timestamps, as input-stream frame indices, are within ±10 ms of ground truth at p95 (median ≤5 ms). **SC-3:** the highway renders at ≥60 FPS at 1080p, driven by the audio clock with ≤1 ms render-clock error under callback jitter. **SC-4:** per-note judgment (Perfect/Great/Good/Miss) follows the timing windows, computed from timestamps, independent of device latency after calibration. **SC-5:** a session can be played end-to-end on the committed example song. **SC-6:** all CI-tier tests pass deterministically with no network, except T-014 (`cargo audit`), which by design requires network access to the current RustSec advisory database; see D-014. |
 | Informational target | Feedback latency (pluck → judgment visible) ≤100 ms on reference hardware; reported at G-001, not pass/fail. Does not affect scoring accuracy. |
 | Constraints | One Rust-owned cubeb duplex stream for input, backing track and SFX; Godot audio disabled (Dummy driver). Sample rate 44.1 kHz; input buffer request 256 frames. Verification by chart-informed constrained NSDF (§2B.1b). Rendering Godot 4.3 via gdext; core crates have no engine dependency. No cloud dependencies. |
 | Proposed Profiles | software (primary). computational, math, publication not selected (unchanged rationale). |
@@ -464,6 +464,7 @@ S-004, S-005 and S-007 depend only on S-001 and can run in parallel with the aud
 - **D-011** Present evidence without an attributed onset → Miss unless `legato` (excluded in milestone 1). Later milestone: legato timestamp = pitch-lock frame minus a calibrated lag.
 - **D-012** If T-034 fails, or the G-001 real-guitar let-ring false-reject rate exceeds 5%, add a harmonic-comb salience verifier (spectral energy at k·f0, k = 1…8, against the local spectral floor) and accept a note if either verifier reports Present and neither reports HarmonicUp. Re-run SC-1a and SC-1b tests. This is also the base for chords (A-004 follow-up).
 - **D-013** Offset assist: the session log records the median signed timing error over Present notes (n ≥ 30); settings offer to apply it to δ_a on user confirmation.
+- **D-014 (new, 2026-12-11, review point 7)** Test tiers vs. SC-6: SC-6's "deterministic, no network" scope covers only tests whose Env is **CI** (including the CI portions of T-011/T-021). The **HW**-tier tests (T-015, T-016, T-019, T-030, and the hardware repetitions of T-011/T-021) are hardware acceptance tests run on reference hardware at G-001/G-002; they are reported into the gate evidence bundle, never gate CI, and make no determinism claim. The **Human**-tier test (T-022) is a G-002 gate judgment, outside CI and outside SC-6. T-014's advisory-database fetch is not a violation of SC-6: SC-6 is amended (success-criteria text above) so that T-014 is the single explicit network exception, and its CI step must distinguish "advisory findings" (true failure) from "database fetch failure" (infrastructure error, reported distinctly). Vendoring the advisory database was considered and rejected: a stale database defeats the security purpose of T-014.
 
 **Latency pivot (replaced):** if SC-1b still fails after D-002, keep timestamp-based scoring unchanged, accept the higher decision latency, and document the feedback-latency impact in `DEVIATIONS.md`.
 
@@ -570,22 +571,28 @@ Freeze manifest hashes verified; every applicable file exists; no N/A artifact r
 
 ### 5.2 Status Header
 
-**NOT READY — review points 7 and 8 open.**
+**RESEARCH COMPLETE — review points 7 and 8 resolved 2026-12-11. Hardware-gated items pending (spike 1 remainder, spike 4, G-001/G-002).**
 
 Active profiles: software (only).
 
 Counts:
 
-- Claims: 13 active (C-006, C-008 retired); 0 verified — R2–R6 and spikes not yet executed.
+- Claims: 13 active (C-006, C-008 retired); 9 verified (C-002, C-003, C-005, C-012, C-013, C-015), 3 verified at Tier 1 with empirical hardware portion open (C-001, C-011, C-014), 4 corroborated/not load-bearing (C-004, C-007, C-009, C-010). Evidence: `research/rounds/round-2.md`–`round-6.md`, `research/claims.json`, `research/SOURCES.md`.
 - Tests: 34 (29 CI-tier, 4 HW/tool-tier, 1 human).
 - Steps: 15 (S-001–S-015).
 - Gates: 2 (G-001, G-002).
 - Risks: 0 Critical, 0 High, 8 Medium, 8 Low (provisional), 1 retired.
 
-Open before READY:
+Resolved 2026-12-11:
 
-- **Point 7:** decide how HW-tier (T-015, T-016, T-019, T-030) and Human-tier (T-022) tests relate to SC-6; T-014 needs an advisory database, which conflicts with "no network" unless vendored.
-- **Point 8:** execute R2–R6 and record evidence; verify all citations (C-005 source); licence review confirming every pinned dependency is compatible with Apache-2.0 (A-010).
+- **Point 7** → D-014: SC-6 covers CI-tier tests only; HW-tier tests are gate evidence, Human-tier (T-022) is a G-002 judgment; T-014 is the single explicit network exception (no vendoring).
+- **Point 8** → R2–R6 executed and recorded in `research/`; all citations verified (C-005 source identified: Böck & Widmer 2013, DAFx-13, pp. 55–61); licence review (`research/LICENSE_REVIEW.md`): all 11 locked dependencies Apache-2.0-compatible (A-010).
+
+Still open (hardware/environment-gated, tracked in `research/QUESTIONS.md`):
+
+- Spike 1 remainder: round-trip L_rt vs reported (T-015/T-019), distinct devices (C-014) — reference hardware, G-001.
+- Spike 4 / T-030: gdext bridge, Dummy-driver assertion — needs Godot 4.3 + display, G-002 prerequisite.
+- Real-guitar validation of C-002/C-005 numeric targets; D-012 trigger decision — G-001 recording.
 
 ### 5.3 Commit and Push
 
